@@ -66,16 +66,16 @@ define(['N/ui/serverWidget', 'N/runtime','N/redirect', 'N/search', 'N/record','N
 
 			var mrTask = task.create({
 			taskType: task.TaskType.MAP_REDUCE,
-			scriptId: 2744,
+			scriptId: 'customscript_hfc_mr_ach_payment_realloca',
+			deploymentId: 'customdeploy_hfc_mr_ach_payment_realloca',
 			params: {
-				'custscript_fileid': file_id
-				
+				'custscript_file_id_2': file_id
 			}
 			});
+
+			var mrTaskId = mrTask.submit();
+			log.debug(DEBUG_IDENTIFIER, 'MR task submitted: ' + mrTaskId);
 		}
-		
-			
-			mrTask.submit(); // RETURNS TASK ID - RETURN AS PARAMETER
 			
 			redirect.toSuitelet({
 				scriptId: 'customscript_uploadfile',

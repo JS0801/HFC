@@ -6,7 +6,7 @@ define(['N/file', 'N/search', 'N/record', 'N/format', 'N/runtime'], function (fi
     var RETURN_FOLDER_ID = '329224';
     var PROCESSED_FOLDER_ID = '329225';
     var DUPLICATE_FOLDER_ID = '398330';
-    var FILE_ID_PARAM = 'custscript_fileid';
+    var FILE_ID_PARAM = 'custscript_file_id_2';
     var DAYS_BACK = 30;
     var BATCH_FIELD = 'custbody_9997_pfa_record';
     var OPERATING_SEQ_FIELD = 'custitem_operating_seq';

@@ -1,6 +1,12 @@
 /**
  * @NApiVersion 2.x
  * @NScriptType MapReduceScript
+ *
+ * 11/17/2026 - CAD return fix:
+ *   - CAD single-row returns with blank Recipient ID (col L) now read the payment number
+ *     from Addenda (col Z) "TRANSACTION REFERENCE: 00016273 1"
+ *   - Bank reference "00016273 1" is converted to the NetSuite number format "00016273/1"
+ *   - reduce() skips blank payment numbers instead of searching all transactions
  */
 define(['N/file', 'N/search', 'N/runtime', 'N/record', 'N/email', 'N/error','N/task', 'N/encode', 'N/format'], 
 
@@ -104,30 +110,48 @@ define(['N/file', 'N/search', 'N/runtime', 'N/record', 'N/email', 'N/error','N/t
                         if(checkReturnPrevious == 'Return')
                         {
                             log.debug('Create Return',checkReturnPrevious);
-                            var removeWordString = content[25];
-                            
-                            payment_Column = removeWordString.substr(removeWordString.indexOf(':') + 2);
-                            
-                            var paymentObj = {
-                                'payment_Column': payment_Column,
-                                'file_id': file_id,
-                                'currency': 'CAD'
-                            }                    
-                            paymentfiles.push(paymentObj)
+
+                            // CAD FIX: read Addenda (col Z) and convert "00016273 1" -> "00016273/1"
+                            payment_Column = getPaymentFromAddenda(content[25]);
+                            log.debug('CAD payment from Addenda (2-row format)', payment_Column);
+
+                            if(!isNullOrEmpty(payment_Column))
+                            {
+                                var paymentObj = {
+                                    'payment_Column': payment_Column,
+                                    'file_id': file_id,
+                                    'currency': 'CAD'
+                                }                    
+                                paymentfiles.push(paymentObj)
+                            }else{
+                                log.error('CAD return skipped - no payment number in Addenda', 'Line ' + i);
+                            }
                         }
 
                     } 
                     if(checkCanadian == "2" && checkPaymentColumn != "" && checkCurreny == "CAD" && checkReturn == 'Return')
                     {
                             log.debug('Create Return');
-                            payment_Column = content[11]
-                            var paymentObj = {
-                                'payment_Column': payment_Column,
-                                'file_id': file_id,
-                                'currency': 'CAD'
-                            }                    
-                            paymentfiles.push(paymentObj)
-                        
+                            payment_Column = content[11];
+
+                            // CAD FIX: Recipient ID (col L) blank -> fall back to Addenda (col Z)
+                            if(isNullOrEmpty(payment_Column) && (content[25] || '').indexOf('TRANSACTION REFERENCE') !== -1)
+                            {
+                                payment_Column = getPaymentFromAddenda(content[25]);
+                                log.debug('CAD payment from Addenda (1-row format)', payment_Column);
+                            }
+
+                            if(!isNullOrEmpty(payment_Column))
+                            {
+                                var paymentObj = {
+                                    'payment_Column': payment_Column,
+                                    'file_id': file_id,
+                                    'currency': 'CAD'
+                                }                    
+                                paymentfiles.push(paymentObj)
+                            }else{
+                                log.error('CAD return skipped - no payment number found', 'Line ' + i);
+                            }
 
                     } 
 
@@ -196,6 +220,14 @@ define(['N/file', 'N/search', 'N/runtime', 'N/record', 'N/email', 'N/error','N/t
             var fileid = newObj.file_id;
             var currency_name = newObj.currency;
             log.debug("currency_name",currency_name);
+
+            // GUARD: never search with a blank payment number (would match all transactions)
+            if(isNullOrEmpty(paymentNo))
+            {
+                log.error('Blank payment number - skipped', JSON.stringify(newObj));
+                return;
+            }
+
             var payment_id;
             var account;
             var vendorPaymentCreditAccount;
@@ -920,6 +952,18 @@ define(['N/file', 'N/search', 'N/runtime', 'N/record', 'N/email', 'N/error','N/t
 
 
 
+    }
+
+    // CAD FIX: "TRANSACTION REFERENCE: 00016273 1" -> "00016273/1"
+    function getPaymentFromAddenda(addenda)
+    {
+        var ref = (addenda || '').replace(/"/g, '').trim();
+        if(ref.indexOf(':') !== -1)
+        {
+            ref = ref.substr(ref.indexOf(':') + 1);
+        }
+        ref = ref.trim();
+        return ref.replace(/^(\d+)\s+(\d+)$/, '$1/$2');
     }
 
     function isNullOrEmpty(objVariable) 

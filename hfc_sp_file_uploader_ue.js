@@ -37,16 +37,70 @@ define(['N/record', 'N/runtime', 'N/search', 'N/https', 'N/url'], (record, runti
             } else {
                 htmlUploader += `<div style="padding:15px;text-align:center;color:#888;font-size:13px;">⚠️ Suitelet configuration is missing.</div>`;
             }
-            htmlUploader += `</div>`;
+            // htmlUploader += `</div>`;
 
-            // Populate custbody_sharepoint_uploader
-            newRecord.setValue({
-                fieldId: 'custbody_sharepoint_uploader',
-                value: htmlUploader
-            });
+            // // Populate custbody_sharepoint_uploader
+            // newRecord.setValue({
+            //     fieldId: 'custbody_sharepoint_uploader',
+            //     value: htmlUploader
+            // });
 
             // 2) HTML Uploaded Files Table (custbody_sharepoint_uploaded_files)
-            let htmlTable = `<style>.sp-tw{font-family:sans-serif;margin-top:10px;border:1px solid #dee2e6;border-radius:6px;background:#fff;overflow:hidden}.sp-th{font-weight:700;padding:12px;background:#f8f9fa;border-bottom:1px solid #dee2e6;color:#333;font-size:14px;display:flex;align-items:center;gap:8px}.sp-sb{max-height:220px;overflow-y:auto}.sp-tbl{width:100%;border-collapse:collapse;font-size:13px}.sp-tbl th{background:#f8f9fa;text-align:left;padding:10px 12px;border-bottom:2px solid #dee2e6;color:#495057;font-weight:600;position:sticky;top:0;z-index:10}.sp-tbl td{padding:10px 12px;border-bottom:1px solid #dee2e6;color:#212529}.sp-tbl tr:hover{background:#f8f9fa}.sp-tbl a{text-decoration:none;color:#007bff;font-weight:500}.sp-tbl a:hover{text-decoration:underline}.sp-nf{padding:15px;text-align:center;color:#888;font-size:13px}</style><div class="sp-tw"><div class="sp-th"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 3H12M4 6H12M4 9H8" stroke="#495057" stroke-width="1.5" stroke-linecap="round"/></svg>SharePoint Uploaded Files</div>`;
+          let htmlTable = `
+    <style>
+        .sp-sb {
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .sp-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .sp-tbl th {
+            background: #f8f9fa;
+            text-align: left;
+            padding: 10px 12px;
+            border-top: 1px solid #dee2e6;
+            border-bottom: 2px solid #dee2e6;
+            color: #495057;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .sp-tbl td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #dee2e6;
+            color: #212529;
+        }
+
+        .sp-tbl tr:hover {
+            background: #f8f9fa;
+        }
+
+        .sp-tbl a {
+            text-decoration: none;
+            color: #007bff;
+            font-weight: 500;
+        }
+
+        .sp-tbl a:hover {
+            text-decoration: underline;
+        }
+
+        .sp-no-files {
+            padding: 15px;
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            border-top: 1px solid #dee2e6;
+        }
+    </style>
+`;
 
             const linksJson = newRecord.getValue({ fieldId: 'custbody_sharepoint_file_links' });
             log.audit('beforeLoad Run', { recordId: newRecord.id, recordType: newRecord.type, mode: context.type, linksJson: linksJson });
@@ -94,19 +148,21 @@ define(['N/record', 'N/runtime', 'N/search', 'N/https', 'N/url'], (record, runti
             } else {
                 htmlTable += `<div class="sp-no-files">No files uploaded to SharePoint yet.</div>`;
             }
-            htmlTable += `</div>`;
+            // Combine the uploader and uploaded files into one panel.
+htmlUploader += htmlTable;
+htmlUploader += `</div>`;
 
-            // Populate custbody_sharepoint_uploaded_files
-            log.debug('UE: beforeLoad setting custbody_sharepoint_uploaded_files', {
-                recordId: newRecord.id,
-                linksJsonFound: linksJson,
-                parsedLinksCount: links.length,
-                htmlLength: htmlTable.length
-            });
-            newRecord.setValue({
-                fieldId: 'custbody_sharepoint_uploaded_files',
-                value: htmlTable
-            });
+newRecord.setValue({
+    fieldId: 'custbody_sharepoint_uploader',
+    value: htmlUploader
+});
+
+// Clear the old separate display field.
+newRecord.setValue({
+    fieldId: 'custbody_sharepoint_uploaded_files',
+    value: ''
+});
+
 
         } catch (e) {
             log.error('beforeLoad error', e);

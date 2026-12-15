@@ -9,6 +9,14 @@ define(['N/record', 'N/runtime', 'N/search', 'N/https', 'N/url'], (record, runti
             const form = context.form;
             const newRecord = context.newRecord;
 
+          if (context.type === context.UserEventType.COPY) {
+    newRecord.setValue({
+        fieldId: 'custbody_sharepoint_file_links',
+        value: ''
+    });
+}          
+           
+
             const currentUser = runtime.getCurrentUser();
             const currentUserId = currentUser.id;
             const currentUserRole = currentUser.role;

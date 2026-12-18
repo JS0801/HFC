@@ -14,6 +14,12 @@ define(['N/record', 'N/runtime', 'N/search', 'N/https', 'N/url'], (record, runti
         fieldId: 'custbody_sharepoint_file_links',
         value: ''
     });
+
+    // Remove copied native file attachments before the copy form opens.
+    const fileCount = newRecord.getLineCount({ sublistId: 'mediaitem' });
+    for (let i = fileCount - 1; i >= 0; i--) {
+        newRecord.removeLine({ sublistId: 'mediaitem', line: i });
+    }
 }          
            
 
@@ -185,35 +191,6 @@ newRecord.setValue({
             const recordId = newRecord.id;
             const recordType = newRecord.type;
             log.debug('afterSubmit triggered', { recordId, recordType, type });
-
-            // Detach native transaction files after creation, including copies.
-            if (type === context.UserEventType.CREATE) {
-                const fileIds = new Set();
-                search.create({
-                    type: 'transaction',
-                    filters: [['internalid', 'anyof', recordId], 'AND', ['file.internalid', 'noneof', '@NONE@']],
-                    columns: [search.createColumn({ name: 'internalid', join: 'file' })]
-                }).run().each(result => {
-                    const fileId = result.getValue({ name: 'internalid', join: 'file' });
-                    if (fileId) fileIds.add(fileId);
-                    return true;
-                });
-
-                fileIds.forEach(fileId => {
-                    try {
-                        record.detach({
-                            record: { type: 'file', id: fileId },
-                            from: { type: recordType, id: recordId }
-                        });
-                        log.audit('Native attachment removed', { recordId, fileId });
-                    } catch (err) {
-                        log.error('Error removing native attachment', { recordId, fileId, error: err.message });
-                    }
-                });
-
-                // Do not upload the detached native files to SharePoint.
-                return;
-            }
 
             const fileDetails = [];
             const seenKeys = {};

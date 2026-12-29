@@ -8,7 +8,7 @@
   <initsavedsearchcondition></initsavedsearchcondition>
   <inittriggertype></inittriggertype>
   <isinactive>F</isinactive>
-  <islogenabled>T</islogenabled>
+  <islogenabled>F</islogenabled>
   <keephistory>ALWAYS</keephistory>
   <name>HFC | Sales Invoice header department</name>
   <recordtypes>CREDITMEMO|JOURNALENTRY|CUSTOMERPAYMENT|INVOICE</recordtypes>
